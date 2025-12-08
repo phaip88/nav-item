@@ -1,0 +1,151 @@
+name: Build and Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install backend dependencies
+        run: npm install --production
+
+      - name: Install frontend dependencies and build
+        run: |
+          cd web
+          npm install
+          npm run build
+          cd ..
+
+      - name: Create release package
+        run: |
+          # Create a clean directory for the release
+          mkdir -p release/nav-item
+          
+          # Copy backend files
+          cp -r app.js config.js db.js package.json release/nav-item/
+          cp -r routes release/nav-item/
+          cp -r uploads release/nav-item/
+          
+          # Copy frontend build
+          mkdir -p release/nav-item/web
+          cp -r web/dist release/nav-item/web/
+          
+          # Create start script
+          cat > release/nav-item/start.sh << 'EOF'
+          #!/bin/bash
+          cd "$(dirname "$0")"
+          npm install --production
+          npm start
+          EOF
+          chmod +x release/nav-item/start.sh
+          
+          # Create README for deployment
+          cat > release/nav-item/DEPLOY.md << 'EOF'
+          # Nav-Item 部署指南
+          
+          ## 快速部署
+          
+          1. 解压文件到目标目录
+          2. 安装依赖: `npm install --production`
+          3. 启动服务: `npm start`
+          
+          ## 环境变量
+          
+          - `PORT`: 服务端口 (默认: 3000)
+          - `ADMIN_USERNAME`: 管理员用户名 (默认: admin)
+          - `ADMIN_PASSWORD`: 管理员密码 (默认: 123456)
+          
+          ## 访问地址
+          
+          - 前端: http://localhost:3000
+          - 后台: http://localhost:3000/admin
+          EOF
+          
+          # Create archives
+          cd release
+          zip -r ../nav-item-dist.zip nav-item
+          tar -czvf ../nav-item-dist.tar.gz nav-item
+          cd ..
+
+      - name: Get version and date
+        id: version
+        run: |
+          VERSION=$(node -p "require('./package.json').version || '1.0.0'")
+          DATE=$(date +'%Y%m%d-%H%M%S')
+          echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+          echo "DATE=$DATE" >> $GITHUB_OUTPUT
+          echo "TAG=v$VERSION-$DATE" >> $GITHUB_OUTPUT
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ steps.version.outputs.TAG }}
+          name: Release ${{ steps.version.outputs.TAG }}
+          body: |
+            🎉 Auto-generated release from GitHub Actions
+            
+            **Version:** ${{ steps.version.outputs.VERSION }}
+            **Build Date:** ${{ steps.version.outputs.DATE }}
+            
+            ## 📦 Downloads
+            - `nav-item-dist.zip` - ZIP archive
+            - `nav-item-dist.tar.gz` - TAR.GZ archive
+            
+            ## 🚀 Quick Deployment
+            
+            ```bash
+            # Download
+            wget https://github.com/${{ github.repository }}/releases/latest/download/nav-item-dist.zip
+            
+            # Extract
+            unzip nav-item-dist.zip
+            cd nav-item
+            
+            # Install dependencies
+            npm install --production
+            
+            # Start service
+            npm start
+            ```
+            
+            ## ⚙️ Environment Variables
+            
+            - `PORT`: Server port (default: 3000)
+            - `ADMIN_USERNAME`: Admin username (default: admin)
+            - `ADMIN_PASSWORD`: Admin password (default: 123456)
+            
+            ## 🌐 Access
+            
+            - Frontend: http://localhost:3000
+            - Admin: http://localhost:3000/admin
+          files: |
+            nav-item-dist.zip
+            nav-item-dist.tar.gz
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build Success
+        if: success()
+        run: |
+          echo "✅ Build and release completed successfully!"
+          echo "📦 Release created: ${{ steps.version.outputs.TAG }}"
+
+      - name: Build Failed
+        if: failure()
+        run: |
+          echo "❌ Build failed. Please check the logs above."
+          exit 1
