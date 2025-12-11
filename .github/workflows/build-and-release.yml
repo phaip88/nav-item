@@ -1,4 +1,4 @@
-name: Build and Release
+name: 便捷导航 Build and Release
 
 on:
   push:
@@ -31,34 +31,34 @@ jobs:
       - name: Create release package (including node_modules)
         run: |
           # Create a clean directory for the release
-          mkdir -p release/nav-item
+          mkdir -p release/bianjie-daohang
           
           # Copy backend files
-          cp -r app.js config.js db.js package.json package-lock.json release/nav-item/
-          cp -r routes release/nav-item/
-          cp -r uploads release/nav-item/
+          cp -r app.js config.js db.js package.json package-lock.json release/bianjie-daohang/
+          cp -r routes release/bianjie-daohang/
+          cp -r uploads release/bianjie-daohang/
           
           # Copy node_modules (pre-installed, no need to run npm install on server)
-          cp -r node_modules release/nav-item/
+          cp -r node_modules release/bianjie-daohang/
           
           # Copy frontend build
-          mkdir -p release/nav-item/web
-          cp -r web/dist release/nav-item/web/
-          
+          mkdir -p release/bianjie-daohang/web
+          cp -r web/dist release/bianjie-daohang/web/
+
           # Create start script (no npm install needed)
-          cat > release/nav-item/start.sh << 'EOF'
+          cat > release/bianjie-daohang/start.sh << 'EOF'
           #!/bin/bash
           export PATH="/opt/alt/alt-nodejs20/root/usr/bin:$PATH"
           cd "$(dirname "$0")"
           node app.js
           EOF
-          chmod +x release/nav-item/start.sh
+          chmod +x release/bianjie-daohang/start.sh
           
           # Create PM2 ecosystem file
-          cat > release/nav-item/ecosystem.config.js << 'EOF'
+          cat > release/bianjie-daohang/ecosystem.config.js << 'EOF'
           module.exports = {
             apps: [{
-              name: 'nav-item',
+              name: 'bianjie-daohang',
               script: 'app.js',
               env: {
                 NODE_ENV: 'production',
@@ -68,51 +68,10 @@ jobs:
           };
           EOF
           
-          # Create README for deployment
-          cat > release/nav-item/DEPLOY.md << 'EOF'
-          # Nav-Item 部署指南 (预构建版本)
-          
-          ## 快速部署 (无需 npm install)
-          
-          ```bash
-          # 1. 下载并解压
-          wget https://github.com/phaip88/nav-item/releases/latest/download/nav-item-dist.zip
-          unzip nav-item-dist.zip
-          
-          # 2. 直接启动 (依赖已预装)
-          cd nav-item
-          ./start.sh
-          
-          # 或使用 PM2
-          pm2 start ecosystem.config.js
-          ```
-          
-          ## 环境变量
-          
-          - `PORT`: 服务端口 (默认: 3000)
-          - `ADMIN_USERNAME`: 管理员用户名 (默认: admin)
-          - `ADMIN_PASSWORD`: 管理员密码 (默认: 123456)
-          
-          ## 访问地址
-          
-          - 前端: http://localhost:3000
-          - 后台: http://localhost:3000/admin
-          
-          ## .htaccess 反向代理配置
-          
-          ```apache
-          RewriteEngine On
-          RewriteBase /
-          RewriteCond %{REQUEST_FILENAME} !-f
-          RewriteCond %{REQUEST_FILENAME} !-d
-          RewriteRule ^(.*)$ http://localhost:3000/$1 [P,L]
-          ```
-          EOF
-          
           # Create archives
           cd release
-          zip -r ../nav-item-dist.zip nav-item
-          tar -czvf ../nav-item-dist.tar.gz nav-item
+          zip -r ../bianjie-daohang-dist.zip bianjie-daohang
+          tar -czvf ../bianjie-daohang-dist.tar.gz bianjie-daohang
           cd ..
 
       - name: Get version and date
@@ -128,26 +87,26 @@ jobs:
         uses: softprops/action-gh-release@v1
         with:
           tag_name: ${{ steps.version.outputs.TAG }}
-          name: Release ${{ steps.version.outputs.TAG }}
+          name: 便捷导航 ${{ steps.version.outputs.TAG }}
           body: |
-            🎉 预构建版本 - 无需在服务器上运行 npm install
+            🎉 便捷导航预构建版本 - 无需在服务器上运行 npm install
             
             **Version:** ${{ steps.version.outputs.VERSION }}
             **Build Date:** ${{ steps.version.outputs.DATE }}
             
             ## 📦 Downloads
-            - `nav-item-dist.zip` - ZIP 压缩包 (包含 node_modules)
-            - `nav-item-dist.tar.gz` - TAR.GZ 压缩包 (包含 node_modules)
+            - `bianjie-daohang-dist.zip` - ZIP 压缩包 (包含 node_modules)
+            - `bianjie-daohang-dist.tar.gz` - TAR.GZ 压缩包 (包含 node_modules)
             
             ## 🚀 快速部署 (无需 npm install)
             
             ```bash
             # 下载
-            wget https://github.com/${{ github.repository }}/releases/latest/download/nav-item-dist.zip
+            wget https://github.com/${{ github.repository }}/releases/latest/download/bianjie-daohang-dist.zip
             
             # 解压
-            unzip nav-item-dist.zip
-            cd nav-item
+            unzip bianjie-daohang-dist.zip
+            cd bianjie-daohang
             
             # 直接启动 (依赖已预装)
             ./start.sh
@@ -167,8 +126,8 @@ jobs:
             - 前端: http://localhost:3000
             - 后台: http://localhost:3000/admin
           files: |
-            nav-item-dist.zip
-            nav-item-dist.tar.gz
+            bianjie-daohang-dist.zip
+            bianjie-daohang-dist.tar.gz
           draft: false
           prerelease: false
         env:
@@ -177,11 +136,11 @@ jobs:
       - name: Build Success
         if: success()
         run: |
-          echo "✅ Build and release completed successfully!"
+          echo "✅ 便捷导航构建和发布完成!"
           echo "📦 Release created: ${{ steps.version.outputs.TAG }}"
 
       - name: Build Failed
         if: failure()
         run: |
-          echo "❌ Build failed. Please check the logs above."
+          echo "❌ 构建失败，请检查上方日志。"
           exit 1

@@ -1,8 +1,8 @@
 {
-  "name": "nav-item-backend",
+  "name": "bianjie-daohang-backend",
   "version": "1.0.0",
   "author": "eooce",
-  "description": "nav-item-backend",
+  "description": "便捷导航后端服务",
   "repository": "https://github.com/eooce/nav-item",
   "license": "MIT",
   "main": "app.js",

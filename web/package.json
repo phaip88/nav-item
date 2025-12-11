@@ -1,8 +1,8 @@
 {
-  "name": "nav-item-frontend",
+  "name": "bianjie-daohang-frontend",
   "version": "1.0.0",
   "author": "eooce",
-  "description": "nav-item-frontend",
+  "description": "便捷导航前端",
   "repository": "https://github.com/eooce/nav-item",
   "license": "MIT",
   "scripts": {
